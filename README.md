@@ -1,3 +1,3 @@
 # Nostagalia
  
-A simple trivia game created on the occasion of my best friend's wedding for everyone to enjoy.
+A simple trivia game created on the occasion of Reza's wedding for everyone to enjoy.
