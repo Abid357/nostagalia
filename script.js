@@ -482,7 +482,8 @@ function buildResult() {
     ratio(b) - ratio(a) || stats.people[b].asked - stats.people[a].asked);
   const byWorst = [...asked].sort((a, b) =>
     ratio(a) - ratio(b) || stats.people[b].asked - stats.people[a].asked);
-  const best = byBest[0] || null;
+  let best = byBest[0] || null;
+  if (best && ratio(best) === 0) best = null; // nothing right first try: nobody is "known best"
   let worst = byWorst[0] || null;
   if (!best || worst === best || ratio(worst) >= ratio(best)) worst = null;
 
@@ -822,13 +823,26 @@ async function copyLink() {
   }
 }
 
-function saveImage() {
-  if (!cardBlob) {
+// The PNG is normally ready; if Save is tapped before it is, make it on the spot.
+function getCardBlob() {
+  if (cardBlob) return Promise.resolve(cardBlob);
+  return new Promise(resolve => {
+    try {
+      scoreCard.toBlob(resolve, 'image/png');
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
+
+async function saveImage() {
+  const blob = await getCardBlob();
+  if (!blob) {
     setStatus('The image is not available here. Use the link instead.');
     return;
   }
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(cardBlob);
+  link.href = URL.createObjectURL(blob);
   link.download = 'nostagalia-score.png';
   document.body.appendChild(link);
   link.click();
