@@ -51,36 +51,47 @@
                                              .:::. 
      -->
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#2ab7bc">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="description" content="A simple trivia game made on the occasion of Reza's wedding. How well do you know the Secret Group?">
+    <meta property="og:title" content="Nostagalia">
+    <meta property="og:description" content="How well do you know the Secret Group? Play the trivia and share your score.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://abid357.github.io/nostagalia/">
+    <meta property="og:image" content="https://abid357.github.io/nostagalia/images/start-page-1.png">
     <title>Nostagalia</title>
     <link rel="stylesheet" type="text/css" href="styles.css">
 </head>
 
 <body>
     <div class="start-page center">
-        <img src="images/start-page-1.png" style="width: 90%;"/>
+        <img class="slide" src="images/start-page-1.png" alt="Welcome to Nostagalia" />
     </div>
     <div class="start-page center">
-        <img src="images/start-page-2.png" style="width: 90%;"/>
+        <img class="slide" src="images/start-page-2.png" alt="A simple trivia game made on the occasion of Reza's wedding, dedicated to the members of the Secret Group." />
     </div>
     <div class="start-page card-separator">
         THERE ARE <strong id="question-count">100</strong> QUESTIONS
     </div>
     <div class="start-page center">
-        <img src="images/start-page-3.png" style="width: 90%;" />
+        <img class="slide" src="images/start-page-3.png" alt="Try to select (or guess) the right person that fits the answer. Watch out though! If you answer incorrectly, you will be taunted. So keep your sound on!" />
     </div>
     <div class="start-page center">
-        <img style="width: 100%;" src="images/tutorial.PNG" alt="Tutorial">
+        <img class="slide slide-full" src="images/tutorial.png" alt="Tutorial">
     </div>
     <div class="card-separator start-page have-fun">
         <p>HAVE FUN</p>
         <p>Oh and there is an ogre among us hidden in this page. Spot him in 6 different places if you can.</p>
         <p>The last one won't be so easy!</p>
     </div>
-    <div class="start-page container">
+    <div class="start-page container play-container">
         <button type="button" class="button" onclick="startGame()">PLAY</button>
     </div>
     <div id="main-page" class="container" style="display: none;">
         <h1>Nostagalia</h1>
+        <div id="progress" class="progress"></div>
         <div class="score-container">
             <div class="score-correct">
                 <h1 id="correct-score">0</h1>
@@ -98,18 +109,18 @@
         </div>
         <div id="options">
             <div class="option-container">
-                <button class="option">
+                <button type="button" class="option">
                     <img src="" alt="Face 1">
                 </button>
-                <button class="option">
+                <button type="button" class="option">
                     <img src="" alt="Face 2">
                 </button>
             </div>
             <div class="option-container">
-                <button class="option">
+                <button type="button" class="option">
                     <img src="" alt="Face 3">
                 </button>
-                <button class="option">
+                <button type="button" class="option">
                     <img src="" alt="Face 4">
                 </button>
             </div>
@@ -117,25 +128,29 @@
     </div>
 
     <div id="game-over-page" class="container" style="display: none;">
-        <h1>GAME OVER</h1>
-        <div class="your-score">You scored</div>
-        <div class="score-container-game-over">
-            <div class="score-correct">
-                <h1 id="correct-score-game-over">0</h1>
-                <div>
-                    Correct
-                </div>
+        <h1 id="game-over-title">GAME OVER</h1>
+        <div id="game-over-subtitle" class="your-score">Here is how you did</div>
+        <canvas id="score-card" class="score-card" width="1080" height="1350" role="img" aria-label="Score card"></canvas>
+        <div id="own-result-controls">
+            <input id="player-name" class="player-name" type="text" maxlength="20" autocomplete="given-name"
+                placeholder="Add your name to the card" aria-label="Your name">
+            <div class="actions">
+                <button type="button" id="share-button" class="action action-primary">Share</button>
+                <button type="button" id="copy-button" class="action">Copy link</button>
+                <button type="button" id="save-button" class="action">Save image</button>
             </div>
-            <div class="score-wrong">
-                <h1 id="wrong-score-game-over">0</h1>
-                <div>
-                    Wrong
-                </div>
-            </div>
+            <div id="share-status" class="share-status" role="status"></div>
+            <button type="button" id="again-button" class="action action-quiet">Play again</button>
+        </div>
+        <div id="shared-result-controls" style="display: none;">
+            <div class="your-score">Can you beat that?</div>
+            <button type="button" id="challenge-button" class="button">PLAY</button>
         </div>
     </div>
 
-    <div id="refresh" class="refresh" style="display: none;">Refresh the page to restart the game</div>
+    <div id="refresh" class="refresh" style="display: none;">
+        <button type="button" id="end-button" class="link-button">End the game and see my stats</button>
+    </div>
 
     <script src="script.js"></script>
 </body>

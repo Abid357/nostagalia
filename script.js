@@ -216,13 +216,24 @@ const data = {
 };
 
 const questionElement = document.getElementById('question');
-const optionButtons = document.getElementsByClassName('option');
+const optionButtons = Array.from(document.getElementsByClassName('option'));
 const correctScore = document.getElementById('correct-score');
 const wrongScore = document.getElementById('wrong-score');
-let currentIndex = 1;
+const progressElement = document.getElementById('progress');
+const scoreCard = document.getElementById('score-card');
+const nameInput = document.getElementById('player-name');
+const shareStatus = document.getElementById('share-status');
+
+const faceImages = {};
 let questionIndex = 0;
 let questionIndices = [];
 let options = [];
+let currentAnswer = null;
+let locked = true; // true while the "correct" clip is playing
+let round = 0; // bumped on every restart so stale audio callbacks are ignored
+let stats = null;
+let shownResult = null; // the result currently drawn on the score card
+let cardBlob = null; // PNG of the score card, kept ready for sharing
 
 function shuffle(array) {
   let i = array.length,
@@ -239,12 +250,77 @@ function shuffle(array) {
   return array;
 }
 
+function displayName(person) {
+  return person.charAt(0).toUpperCase() + person.slice(1);
+}
+
+function newStats() {
+  const people = {};
+  for (const person of data.options) {
+    people[person] = { asked: 0, firstTry: 0, accused: 0 };
+  }
+  return {
+    answered: 0,
+    firstTry: 0,
+    wrong: 0,
+    streak: 0,
+    bestStreak: 0,
+    misses: 0, // wrong guesses on the current question
+    startedAt: null,
+    people: people,
+  };
+}
+
 function init() {
+  document.getElementById('question-count').innerText = data.trivia.length;
+
+  for (const person of data.options) {
+    const img = new Image();
+    img.onload = () => {
+      if (shownResult) drawCard(shownResult);
+    };
+    img.src = 'images/' + person + '.png';
+    faceImages[person] = img;
+  }
+
+  for (const button of optionButtons) {
+    button.addEventListener('click', onOptionClick);
+    button.addEventListener('animationend', () => button.classList.remove('wrong'));
+  }
+  document.getElementById('end-button').addEventListener('click', endGameEarly);
+  document.getElementById('share-button').addEventListener('click', shareResult);
+  document.getElementById('copy-button').addEventListener('click', copyLink);
+  document.getElementById('save-button').addEventListener('click', saveImage);
+  document.getElementById('again-button').addEventListener('click', playAgain);
+  document.getElementById('challenge-button').addEventListener('click', leaveSharedResult);
+  nameInput.addEventListener('input', onNameInput);
+  window.addEventListener('hashchange', () => {
+    if (readSharedResult()) location.reload();
+  });
+
+  try {
+    nameInput.value = localStorage.getItem('nostagalia-name') || '';
+  } catch (e) {
+    // storage can be unavailable (private mode); the name is just not remembered
+  }
+
+  resetGame();
+
+  const shared = readSharedResult();
+  if (shared) showSharedResult(shared);
+}
+
+function resetGame() {
+  round += 1;
+  stats = newStats();
+  questionIndex = 0;
+  questionIndices = [];
   for (let i = 0; i < data.trivia.length; i += 1) {
     questionIndices.push(i);
   }
   questionIndices = shuffle(questionIndices);
-  document.getElementById('question-count').innerText = questionIndices.length;
+  correctScore.innerText = 0;
+  wrongScore.innerText = 0;
   loadQuestion();
 }
 
@@ -256,76 +332,509 @@ function loadQuestion() {
   const idx = questionIndices[questionIndex];
   const answer = data.trivia[idx][1];
   questionElement.innerText = data.trivia[idx][0];
+  progressElement.innerText = 'Question ' + (questionIndex + 1) + ' of ' + questionIndices.length;
 
   let allOptions = [...data.options];
   allOptions = shuffle(allOptions);
   allOptions.splice(allOptions.indexOf(answer), 1);
   options = shuffle([answer, ...allOptions.slice(0, 3)]);
 
-
   for (let i = 0; i < options.length; i++) {
     optionButtons[i].value = options[i];
-    if (optionButtons[i].value === answer) {
-      optionButtons[i].addEventListener('click', correctAnswer);
-    } else {
-      optionButtons[i].addEventListener('click', wrongAnswer);
-    }
+    optionButtons[i].classList.remove('correct', 'wrong');
     optionButtons[i].children[0].src = 'images/' + options[i] + '.png';
+    optionButtons[i].children[0].alt = displayName(options[i]);
   }
+  currentAnswer = answer;
+  stats.misses = 0;
+  locked = false;
   questionIndex += 1;
 }
 
-function playAudio(audio) {
-  return new Promise(res => {
-    audio.play();
-    audio.onended = res;
+// Resolves when the clip ends. It also resolves if the clip cannot play
+// (blocked, missing, stalled) so a phone that refuses audio never freezes the game.
+function playClip(person, kind) {
+  const num = Math.floor(Math.random() * 5) + 1;
+  const audio = new Audio('audios/' + person + '-' + kind + '-' + num + '.mp4');
+  return new Promise(resolve => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(finish, 15000);
+    audio.onended = finish;
+    audio.onerror = () => setTimeout(finish, 700);
+    const playing = audio.play();
+    if (playing && playing.catch) {
+      playing.catch(() => setTimeout(finish, 700));
+    }
   });
 }
 
-function getButton(event) {
-  let target = event.target;
-  if (event.target.nodeName.toLowerCase() === 'img')
-    target = event.target.parentElement;
-  const idx = options.indexOf(target.value);
-  return optionButtons[idx];
+function onOptionClick(event) {
+  const button = event.currentTarget;
+  if (locked || !button.value) return;
+  if (button.value === currentAnswer) {
+    correctAnswer(button);
+  } else {
+    wrongAnswer(button);
+  }
 }
 
-async function correctAnswer(event) {
-  correctScore.innerText = parseInt(correctScore.innerText) + 1;
-  const button = getButton(event);
-  button.classList.add('correct');
-  button.removeEventListener('click', correctAnswer);
-  for (let i = 0; i < optionButtons.length; i++) {
-    optionButtons[i].removeEventListener('click', wrongAnswer);
+async function correctAnswer(button) {
+  locked = true;
+  const person = stats.people[button.value];
+  stats.answered += 1;
+  person.asked += 1;
+  if (stats.misses === 0) {
+    stats.firstTry += 1;
+    person.firstTry += 1;
+    stats.streak += 1;
+    stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
   }
-  const num = Math.floor(Math.random() * 5) + 1;
-  let audio = new Audio('audios/' + button.value + '-correct-' + num + '.mp4');
-  await playAudio(audio);
+  correctScore.innerText = stats.answered;
+  button.classList.remove('wrong');
+  button.classList.add('correct');
+  const playedRound = round;
+  await playClip(button.value, 'correct');
+  if (playedRound !== round) return;
   button.classList.remove('correct');
   loadQuestion();
 }
 
-async function wrongAnswer(event) {
-  wrongScore.innerText = parseInt(wrongScore.innerText) + 1;
-  const button = getButton(event);
-  const num = Math.floor(Math.random() * 5) + 1;
-  let audio = new Audio('audios/' + button.value + '-wrong-' + num + '.mp4');
-  await playAudio(audio);
+function wrongAnswer(button) {
+  stats.wrong += 1;
+  stats.misses += 1;
+  stats.streak = 0;
+  stats.people[button.value].accused += 1;
+  wrongScore.innerText = stats.wrong;
+  button.classList.remove('wrong');
+  void button.offsetWidth; // restart the shake if the same face is tapped again
+  button.classList.add('wrong');
+  playClip(button.value, 'wrong');
+}
+
+function setStartPageVisible(visible) {
+  const startPageDivs = document.getElementsByClassName('start-page');
+  for (const div of startPageDivs)
+    div.style.display = visible ? '' : 'none';
 }
 
 function startGame() {
-  const startPageDivs = document.getElementsByClassName('start-page');
-  for (const div of startPageDivs)
-    div.style.display = 'none';
+  setStartPageVisible(false);
+  document.getElementById('game-over-page').style.display = 'none';
   document.getElementById('main-page').style.display = 'block';
   document.getElementById('refresh').style.display = 'block';
+  stats.startedAt = Date.now();
+  window.scrollTo(0, 0);
+}
+
+function endGameEarly() {
+  if (stats.answered === 0) {
+    if (confirm('You have not answered anything yet. Go back to the start?')) {
+      location.reload();
+    }
+    return;
+  }
+  if (confirm('End the game here and see your stats?')) {
+    endGame();
+  }
 }
 
 function endGame() {
+  locked = true;
+  round += 1;
   document.getElementById('main-page').style.display = 'none';
+  document.getElementById('refresh').style.display = 'none';
   document.getElementById('game-over-page').style.display = 'block';
-  document.getElementById('correct-score-game-over').innerText = correctScore.innerText;
-  document.getElementById('wrong-score-game-over').innerText = wrongScore.innerText;
+  document.getElementById('game-over-title').innerText = 'GAME OVER';
+  document.getElementById('game-over-subtitle').innerText = 'Here is how you did';
+  document.getElementById('own-result-controls').style.display = '';
+  document.getElementById('shared-result-controls').style.display = 'none';
+  if (!navigator.share) {
+    // No share sheet on this browser: "Copy link" is the way to share.
+    document.getElementById('share-button').style.display = 'none';
+  }
+  setStatus('');
+  drawCard(buildResult());
+  window.scrollTo(0, 0);
+}
+
+function playAgain() {
+  resetGame();
+  startGame();
+}
+
+/* ---------- Result: the numbers behind the score page ---------- */
+
+function buildResult() {
+  const asked = data.options.filter(p => stats.people[p].asked > 0);
+  const ratio = p => stats.people[p].firstTry / stats.people[p].asked;
+  const pick = person => person
+    ? { person: person, firstTry: stats.people[person].firstTry, asked: stats.people[person].asked }
+    : null;
+
+  // Ties go to whoever came up in more questions.
+  const byBest = [...asked].sort((a, b) =>
+    ratio(b) - ratio(a) || stats.people[b].asked - stats.people[a].asked);
+  const byWorst = [...asked].sort((a, b) =>
+    ratio(a) - ratio(b) || stats.people[b].asked - stats.people[a].asked);
+  const best = byBest[0] || null;
+  let worst = byWorst[0] || null;
+  if (!best || worst === best || ratio(worst) >= ratio(best)) worst = null;
+
+  const accusedPerson = [...data.options].sort((a, b) =>
+    stats.people[b].accused - stats.people[a].accused)[0];
+  const accused = stats.people[accusedPerson].accused > 0
+    ? { person: accusedPerson, times: stats.people[accusedPerson].accused }
+    : null;
+
+  return {
+    name: cleanName(nameInput.value),
+    total: data.trivia.length,
+    answered: stats.answered,
+    firstTry: stats.firstTry,
+    wrong: stats.wrong,
+    streak: stats.bestStreak,
+    seconds: stats.startedAt ? Math.round((Date.now() - stats.startedAt) / 1000) : 0,
+    best: pick(best),
+    worst: pick(worst),
+    accused: accused,
+  };
+}
+
+function cleanName(name) {
+  return String(name || '').replace(/\s+/g, ' ').trim().slice(0, 20);
+}
+
+function percent(result) {
+  return result.answered ? Math.round(result.firstTry / result.answered * 100) : 0;
+}
+
+function rankTitle(result) {
+  const pct = percent(result);
+  if (pct === 100 && result.answered === result.total) return 'The Group Historian';
+  if (pct >= 90) return 'Certified Secret Group Member';
+  if (pct >= 75) return 'Inner Circle';
+  if (pct >= 50) return 'Decent Friend';
+  if (pct >= 25) return 'Acquaintance At Best';
+  return 'Who Even Are You?';
+}
+
+function formatTime(seconds) {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  const pad = n => String(n).padStart(2, '0');
+  return h ? h + ':' + pad(m) + ':' + pad(s) : m + ':' + pad(s);
+}
+
+/* ---------- Share link: the result travels in the URL after "#s=" ---------- */
+
+function encodeResult(r) {
+  const idx = entry => entry ? data.options.indexOf(entry.person) : -1;
+  const list = [
+    1, r.name, r.total, r.answered, r.firstTry, r.wrong, r.streak, r.seconds,
+    idx(r.best), r.best ? r.best.firstTry : 0, r.best ? r.best.asked : 0,
+    idx(r.worst), r.worst ? r.worst.firstTry : 0, r.worst ? r.worst.asked : 0,
+    idx(r.accused), r.accused ? r.accused.times : 0,
+  ];
+  const bytes = new TextEncoder().encode(JSON.stringify(list));
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+// A link can be typed or edited by anyone, so every field is checked and clamped.
+function decodeResult(text) {
+  try {
+    const binary = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
+    const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+    const list = JSON.parse(new TextDecoder().decode(bytes));
+    if (!Array.isArray(list) || list[0] !== 1 || list.length !== 16) return null;
+    const num = (i, max) => {
+      const value = Math.floor(Number(list[i]));
+      return Number.isFinite(value) ? Math.min(Math.max(value, 0), max) : 0;
+    };
+    const person = i => data.options[Math.floor(Number(list[i]))] || null;
+    const total = num(2, 9999);
+    const answered = num(3, total);
+    const result = {
+      name: cleanName(typeof list[1] === 'string' ? list[1] : ''),
+      total: total,
+      answered: answered,
+      firstTry: num(4, answered),
+      wrong: num(5, 99999),
+      streak: num(6, answered),
+      seconds: num(7, 359999),
+      best: null,
+      worst: null,
+      accused: null,
+    };
+    if (person(8)) {
+      const asked = num(10, answered);
+      result.best = { person: person(8), firstTry: num(9, asked), asked: asked };
+    }
+    if (person(11)) {
+      const asked = num(13, answered);
+      result.worst = { person: person(11), firstTry: num(12, asked), asked: asked };
+    }
+    if (person(14) && num(15, 99999) > 0) {
+      result.accused = { person: person(14), times: num(15, 99999) };
+    }
+    return result;
+  } catch (e) {
+    return null;
+  }
+}
+
+function readSharedResult() {
+  const match = location.hash.match(/^#s=([\w-]+)$/);
+  return match ? decodeResult(match[1]) : null;
+}
+
+function shareUrl() {
+  return location.href.split('#')[0] + '#s=' + encodeResult(shownResult);
+}
+
+function shareText() {
+  const r = shownResult;
+  return 'I got ' + percent(r) + '% on Nostagalia (' + r.firstTry + '/' + r.answered +
+    ' on the first try, best streak ' + r.streak + '). Can you beat that?';
+}
+
+function showSharedResult(result) {
+  setStartPageVisible(false);
+  document.getElementById('main-page').style.display = 'none';
+  document.getElementById('refresh').style.display = 'none';
+  document.getElementById('game-over-page').style.display = 'block';
+  document.getElementById('game-over-title').innerText = 'Nostagalia';
+  document.getElementById('game-over-subtitle').innerText =
+    (result.name || 'A friend') + ' played and scored';
+  document.getElementById('own-result-controls').style.display = 'none';
+  document.getElementById('shared-result-controls').style.display = '';
+  drawCard(result);
+}
+
+function leaveSharedResult() {
+  history.replaceState(null, '', location.pathname + location.search);
+  shownResult = null;
+  document.getElementById('game-over-page').style.display = 'none';
+  setStartPageVisible(true);
+  window.scrollTo(0, 0);
+}
+
+/* ---------- Score card: drawn on a canvas so it can be shared as an image ---------- */
+
+const CARD_SANS = '"Roboto", "Segoe UI", "Helvetica Neue", Arial, sans-serif';
+const CARD_SERIF = '"Bookman Old Style", Georgia, "Times New Roman", serif';
+
+function roundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// Centered text that shrinks until it fits maxWidth.
+function fitText(ctx, text, x, y, maxWidth, size, style, family) {
+  do {
+    ctx.font = style + ' ' + size + 'px ' + family;
+    if (ctx.measureText(text).width <= maxWidth) break;
+    size -= 2;
+  } while (size > 14);
+  ctx.fillText(text, x, y);
+}
+
+function drawCard(result) {
+  shownResult = result;
+  const ctx = scoreCard.getContext('2d');
+  const W = scoreCard.width;
+  const H = scoreCard.height;
+  const pct = percent(result);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+
+  ctx.fillStyle = '#2ab7bc';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = '#ffffff';
+  fitText(ctx, 'Nostagalia', W / 2, 128, 900, 96, 'normal', CARD_SERIF);
+  fitText(ctx, result.name ? result.name + '’s scorecard' : 'Scorecard',
+    W / 2, 190, 900, 40, 'italic', CARD_SERIF);
+
+  // Headline panel
+  ctx.fillStyle = '#303030';
+  roundedRect(ctx, 60, 230, 960, 390, 36);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  fitText(ctx, pct + '%', W / 2, 428, 860, 200, 'bold', CARD_SANS);
+  ctx.fillStyle = '#d0d0d0';
+  const caption = result.answered === result.total
+    ? 'right on the first try'
+    : 'right on the first try · ' + result.answered + ' of ' + result.total + ' questions';
+  fitText(ctx, caption, W / 2, 492, 860, 38, 'normal', CARD_SANS);
+  ctx.fillStyle = '#e7c63f';
+  fitText(ctx, rankTitle(result), W / 2, 572, 860, 50, 'bold italic', CARD_SERIF);
+
+  // Number tiles
+  const tiles = [
+    [result.firstTry + '/' + result.answered, 'First try'],
+    [String(result.wrong), 'Wrong guesses'],
+    [String(result.streak), 'Best streak'],
+    [formatTime(result.seconds), 'Time'],
+  ];
+  const tileW = 225;
+  tiles.forEach((tile, i) => {
+    const x = 60 + i * (tileW + 20);
+    ctx.fillStyle = '#ffffff';
+    roundedRect(ctx, x, 650, tileW, 190, 24);
+    ctx.fill();
+    ctx.fillStyle = '#303030';
+    fitText(ctx, tile[0], x + tileW / 2, 752, tileW - 30, 68, 'bold', CARD_SANS);
+    ctx.fillStyle = '#5b5b5b';
+    fitText(ctx, tile[1], x + tileW / 2, 804, tileW - 24, 28, 'normal', CARD_SANS);
+  });
+
+  // People tiles
+  const people = [
+    ['Knows best', result.best,
+      result.best && result.best.firstTry + '/' + result.best.asked + ' first try', '#3d8f3d'],
+    ['Knows least', result.worst,
+      result.worst && result.worst.firstTry + '/' + result.worst.asked + ' first try', '#b8455a'],
+    ['Wrongly accused', result.accused,
+      result.accused && result.accused.times + (result.accused.times === 1 ? ' time' : ' times'), '#c4621f'],
+  ];
+  const personW = 306;
+  people.forEach((entry, i) => {
+    const x = 60 + i * (personW + 21);
+    const cx = x + personW / 2;
+    ctx.fillStyle = '#ffffff';
+    roundedRect(ctx, x, 870, personW, 340, 24);
+    ctx.fill();
+    ctx.fillStyle = '#5b5b5b';
+    fitText(ctx, entry[0], cx, 918, personW - 24, 28, 'normal', CARD_SANS);
+    if (!entry[1]) {
+      ctx.fillStyle = '#303030';
+      fitText(ctx, i === 2 ? 'Nobody' : 'No one yet', cx, 1065, personW - 30, 40, 'bold', CARD_SANS);
+      return;
+    }
+    const face = faceImages[entry[1].person];
+    if (face && face.complete && face.naturalWidth) {
+      const scale = Math.min(170 / face.naturalWidth, 170 / face.naturalHeight);
+      const w = face.naturalWidth * scale;
+      const h = face.naturalHeight * scale;
+      ctx.drawImage(face, cx - w / 2, 940 + (170 - h) / 2, w, h);
+    }
+    ctx.fillStyle = '#303030';
+    fitText(ctx, displayName(entry[1].person), cx, 1150, personW - 30, 38, 'bold', CARD_SANS);
+    ctx.fillStyle = entry[3];
+    fitText(ctx, entry[2], cx, 1190, personW - 30, 28, 'bold', CARD_SANS);
+  });
+
+  ctx.fillStyle = '#ffffff';
+  fitText(ctx, 'Think you know the Secret Group better?', W / 2, 1272, 960, 38, 'italic', CARD_SERIF);
+  if (location.host) {
+    fitText(ctx, location.host, W / 2, 1318, 960, 28, 'normal', CARD_SANS);
+  }
+
+  scoreCard.setAttribute('aria-label',
+    (result.name ? result.name + '’s scorecard: ' : 'Scorecard: ') + pct + '% right on the first try (' +
+    result.firstTry + ' of ' + result.answered + '), ' + result.wrong + ' wrong guesses, best streak ' +
+    result.streak + ', time ' + formatTime(result.seconds) + '. ' + rankTitle(result) + '.');
+
+  // Keep a PNG ready so the Share tap can open the share sheet straight away.
+  cardBlob = null;
+  try {
+    scoreCard.toBlob(blob => {
+      if (shownResult === result) cardBlob = blob;
+    }, 'image/png');
+  } catch (e) {
+    // Opened straight from disk the browser will not export the canvas; links still work.
+  }
+}
+
+/* ---------- Sharing ---------- */
+
+let statusTimer = null;
+
+function setStatus(message) {
+  clearTimeout(statusTimer);
+  shareStatus.innerText = message;
+  if (message) statusTimer = setTimeout(() => { shareStatus.innerText = ''; }, 4000);
+}
+
+function onNameInput() {
+  try {
+    localStorage.setItem('nostagalia-name', cleanName(nameInput.value));
+  } catch (e) {
+    // not remembered, nothing else to do
+  }
+  if (shownResult) {
+    drawCard(Object.assign({}, shownResult, { name: cleanName(nameInput.value) }));
+  }
+}
+
+async function shareResult() {
+  const payload = { title: 'Nostagalia', text: shareText(), url: shareUrl() };
+  if (cardBlob && navigator.canShare) {
+    const file = new File([cardBlob], 'nostagalia-score.png', { type: 'image/png' });
+    if (navigator.canShare({ files: [file] })) payload.files = [file];
+  }
+  try {
+    await navigator.share(payload);
+  } catch (e) {
+    if (e.name !== 'AbortError') copyLink();
+  }
+}
+
+async function copyLink() {
+  const text = shareText() + ' ' + shareUrl();
+  try {
+    await navigator.clipboard.writeText(text);
+    setStatus('Link copied. Paste it anywhere.');
+  } catch (e) {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch (err) {
+      copied = false;
+    }
+    document.body.removeChild(area);
+    if (copied) {
+      setStatus('Link copied. Paste it anywhere.');
+    } else {
+      prompt('Copy this link:', shareUrl());
+    }
+  }
+}
+
+function saveImage() {
+  if (!cardBlob) {
+    setStatus('The image is not available here. Use the link instead.');
+    return;
+  }
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(cardBlob);
+  link.download = 'nostagalia-score.png';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  setStatus('Image saved.');
 }
 
 init();

@@ -1,3 +1,17 @@
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    color-scheme: light;
+    background-color: #ffffff;
+    color: #000000;
+}
+
+button {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+}
+
 .container {
     display: table;
     max-width: 80%;
@@ -29,6 +43,15 @@
 
 .center {
     text-align: center;
+}
+
+.slide {
+    width: 90%;
+    height: auto;
+}
+
+.slide-full {
+    width: 100%;
 }
 
 .card-separator {
@@ -75,7 +98,22 @@
     padding-left: 35px;
 }
 
+.button:active {
+    transform: scale(0.97);
+}
+
+.play-container {
+    padding-bottom: 40px;
+}
+
+.progress {
+    color: #5b5b5b;
+    font-size: 18px;
+    margin-top: 4px;
+}
+
 #question {
+    background-color: #ffffff;
     border-radius: 10px;
     padding: 20px;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
@@ -95,16 +133,7 @@
 
 #game-over-page>h1 {
     margin-top: 50px;
-    margin-bottom: 35px;
-}
-
-.score-container-game-over {
-    display: flex;
-    flex-wrap: nowrap;
-    justify-content: center;
-    font-size: 30px;
-    align-items: center;
-    margin-bottom: 35px;
+    margin-bottom: 10px;
 }
 
 .score-correct,
@@ -143,48 +172,102 @@
     border: none;
     margin: 20px;
     background-color: #ffffff;
-    transition: background-color 0.3s ease;
+    transition: background-color 0.3s ease, transform 0.1s ease;
 }
 
 .option img {
     width: auto;
     height: 200px;
+    max-width: 100%;
+    object-fit: contain;
     border-radius: 5px;
+    vertical-align: middle;
+    pointer-events: none;
 }
 
-.option-container:first-child .option:hover {
-    background-color: #3f6fa9;
+.option:active {
+    transform: scale(0.97);
 }
 
-.option-container:first-child .option:nth-child(2):hover {
-    background-color: #519ba4;
+/* Hover colours only where there is a real pointer: on touch screens
+   :hover sticks to the last tapped face and looks like a selection. */
+@media (hover: hover) and (pointer: fine) {
+    .option-container:first-child .option:hover {
+        background-color: #3f6fa9;
+    }
+
+    .option-container:first-child .option:nth-child(2):hover {
+        background-color: #519ba4;
+    }
+
+    .option-container:nth-child(2) .option:hover {
+        background-color: #e58147;
+    }
+
+    .option-container:nth-child(2) .option:nth-child(2):hover {
+        background-color: #e7c63f;
+    }
+
+    .score-correct:hover {
+        background-color: #58ad58;
+        color: white;
+    }
+
+    .score-wrong:hover {
+        background-color: #c65c6e;
+        color: white;
+    }
+
+    #question:hover {
+        background-color: #303030;
+        color: white;
+    }
 }
 
-.option-container:nth-child(2) .option:hover {
-    background-color: #e58147;
-}
-
-.option-container:nth-child(2) .option:nth-child(2):hover {
-    background-color: #e7c63f;
-}
-
-.score-correct:hover {
+#options .option.correct {
     background-color: #58ad58;
-    color: white;
 }
 
-.score-wrong:hover {
-    background-color: #c65c6e;
-    color: white;
+#options .option.wrong {
+    animation: wrong-shake 0.45s ease;
 }
 
-#question:hover {
-    background-color: #303030;
-    color: white;
+@keyframes wrong-shake {
+    0% {
+        background-color: #c65c6e;
+        transform: translateX(0);
+    }
+
+    20% {
+        transform: translateX(-7px);
+    }
+
+    40% {
+        transform: translateX(7px);
+    }
+
+    60% {
+        transform: translateX(-5px);
+    }
+
+    80% {
+        background-color: #c65c6e;
+        transform: translateX(5px);
+    }
+
+    100% {
+        transform: translateX(0);
+    }
 }
 
-.correct {
-    background-color: #58ad58;
+@media (prefers-reduced-motion: reduce) {
+    @keyframes wrong-shake {
+
+        0%,
+        80% {
+            background-color: #c65c6e;
+        }
+    }
 }
 
 .refresh {
@@ -192,6 +275,16 @@
     font-size: 20px;
     font-style: italic;
     text-align: center;
+    margin: 10px 0 20px;
+}
+
+.link-button {
+    background: none;
+    border: none;
+    padding: 12px 16px;
+    color: #5b5b5b;
+    font: inherit;
+    text-decoration: underline;
 }
 
 .your-score {
@@ -206,4 +299,223 @@
 .have-fun > p:nth-child(3) {
     font-size: 20px !important;
     margin-bottom: 0;
+}
+
+/* Score page */
+
+#game-over-page {
+    padding-bottom: 40px;
+}
+
+.score-card {
+    display: block;
+    width: 100%;
+    max-width: 420px;
+    height: auto;
+    margin: 20px auto;
+    border-radius: 16px;
+    box-shadow: 3px 4px 5px 3px rgba(0, 0, 0, 0.2);
+}
+
+.player-name {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto 12px;
+    padding: 12px 14px;
+    font-family: inherit;
+    font-size: 18px;
+    text-align: center;
+    color: #303030;
+    border: 2px solid #c9c9c9;
+    border-radius: 10px;
+}
+
+.player-name:focus {
+    outline: none;
+    border-color: #2ab7bc;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    max-width: 420px;
+    margin: 0 auto;
+}
+
+.action {
+    flex: 1 1 120px;
+    min-height: 48px;
+    padding: 10px 16px;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: bold;
+    color: #303030;
+    background: #ffffff;
+    border: 2px solid #303030;
+    border-radius: 10px;
+}
+
+.action:active {
+    transform: scale(0.97);
+}
+
+.action-primary {
+    flex-basis: 100%;
+    color: white;
+    background: #58ad58;
+    border-color: #58ad58;
+    font-size: 22px;
+}
+
+.action-quiet {
+    display: block;
+    margin: 4px auto 0;
+    border-color: transparent;
+    text-decoration: underline;
+    font-weight: normal;
+    color: #5b5b5b;
+}
+
+.share-status {
+    min-height: 1.4em;
+    margin: 10px 0 0;
+    font-size: 16px;
+    color: #58ad58;
+}
+
+/* Phones and narrow windows */
+
+@media (max-width: 700px) {
+    body {
+        margin: 0;
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
+    }
+
+    .slide {
+        display: block;
+        width: 100%;
+    }
+
+    .card-separator {
+        font-size: clamp(26px, 8vw, 50px);
+        padding: clamp(40px, 12vw, 100px) 20px;
+    }
+
+    .have-fun > p:nth-child(2),
+    .have-fun > p:nth-child(3) {
+        font-size: 17px !important;
+    }
+
+    .button {
+        font-size: clamp(40px, 13vw, 70px);
+        padding: 14px 32px;
+        border-radius: 28px;
+    }
+
+    .container {
+        max-width: 100%;
+        padding: 0 10px;
+    }
+
+    .container>h1 {
+        font-size: 1.6rem;
+    }
+
+    #main-page {
+        padding-top: 8px;
+    }
+
+    .progress {
+        font-size: 14px;
+        margin-top: 0;
+    }
+
+    .score-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas:
+            "correct wrong"
+            "question question";
+        gap: 8px;
+        margin-top: 8px;
+        font-size: 16px;
+    }
+
+    .score-correct,
+    .score-wrong {
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 8px;
+        margin: 0;
+        padding: 6px 10px;
+    }
+
+    .score-correct {
+        grid-area: correct;
+    }
+
+    .score-wrong {
+        grid-area: wrong;
+    }
+
+    .score-correct>h1,
+    .score-wrong>h1 {
+        font-size: 1.6rem;
+    }
+
+    #question {
+        grid-area: question;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 4.2em;
+        padding: 12px 14px;
+        font-size: clamp(17px, 4.8vw, 22px);
+        line-height: 1.3;
+    }
+
+    #options {
+        margin-top: 8px;
+    }
+
+    .option-container {
+        flex-wrap: nowrap;
+    }
+
+    .option {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+        margin: 5px;
+        padding: 8px;
+        border-radius: 10px;
+    }
+
+    .option img {
+        height: clamp(96px, 21vh, 200px);
+        height: clamp(96px, 21dvh, 200px);
+    }
+
+    .refresh {
+        font-size: 16px;
+        margin: 4px 0 calc(12px + env(safe-area-inset-bottom));
+    }
+
+    #game-over-page>h1 {
+        margin-top: 20px;
+    }
+
+    .your-score {
+        font-size: 1.3rem;
+    }
+
+    .score-card {
+        margin: 14px auto;
+    }
 }
