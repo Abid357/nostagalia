@@ -124,7 +124,7 @@ const data = {
     [("We have missed his presence physically (aka he has been abroad) for the longest time."), ("huzaifa")],
     [("This guy was so skilled in Counter Strike 1.6 that he was kicked out of the server because people thought he was hacking, Ma shaa' Allah."), ("shehbaz")],
     [("He once played table tennis at AUS by being seated on a chair because of how easy his opponent was."), ("sakib")],
-    [("Who is the hidden ogre that can be spotted at the start of the game?"), ("talha")],
+    [("This person cannot live without his hummus so he started bringing his own to hangouts."), ("talha")],
     [("He was the last among us to join Al-Sadiq and had a tough time fitting in."), ("abdulrehman")],
     [("His family runs a perfume business."), ("reza")],
     [("This game is made for everyone but dedicated to one and only boy - guess who?"), ("reza")],
@@ -216,13 +216,37 @@ const data = {
 };
 
 const questionElement = document.getElementById('question');
-const optionButtons = Array.from(document.getElementsByClassName('option'));
+const optionButtons = Array.from(document.querySelectorAll('#options .option'));
 const correctScore = document.getElementById('correct-score');
 const wrongScore = document.getElementById('wrong-score');
+const streakScore = document.getElementById('streak-score');
 const progressElement = document.getElementById('progress');
+const progressTrack = document.getElementById('progress-track');
+const progressFill = document.getElementById('progress-fill');
+const endDialog = document.getElementById('end-dialog');
 const scoreCard = document.getElementById('score-card');
 const nameInput = document.getElementById('player-name');
 const shareStatus = document.getElementById('share-status');
+const themeColor = document.querySelector('meta[name="theme-color"]');
+
+// The game page takes the intro slides' colours in turn, one per question.
+const QUESTION_COLORS = ['#1e9ca1', '#3f6fa9', '#944e80'];
+const OVER_COLOR = '#303030';
+
+// Where each person's lips are in their picture: [percent down, percent across].
+// The chin below that point is what moves when that person "talks".
+const MOUTH = {
+  abid: [68, 49],
+  mizan: [68, 46],
+  ifti: [70, 49],
+  reza: [74, 35],
+  shabib: [72, 48],
+  huzaifa: [77, 46],
+  sakib: [72, 51],
+  talha: [75, 46],
+  shehbaz: [76, 48],
+  abdulrehman: [68, 50],
+};
 
 const faceImages = {};
 let questionIndex = 0;
@@ -252,6 +276,22 @@ function shuffle(array) {
 
 function displayName(person) {
   return person.charAt(0).toUpperCase() + person.slice(1);
+}
+
+function prefersReducedMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function setPageColor(color) {
+  document.documentElement.style.setProperty('--page-bg', color);
+  if (themeColor) themeColor.content = color;
+}
+
+// Replays a one-shot CSS animation class.
+function replay(element, className) {
+  element.classList.remove(className);
+  void element.offsetWidth;
+  element.classList.add(className);
 }
 
 function newStats() {
@@ -285,9 +325,17 @@ function init() {
 
   for (const button of optionButtons) {
     button.addEventListener('click', onOptionClick);
-    button.addEventListener('animationend', () => button.classList.remove('wrong'));
+    button.addEventListener('animationend', event => {
+      if (event.animationName === 'wrong-shake') button.classList.remove('is-wrong');
+      if (event.animationName === 'rise-in') button.classList.remove('enter');
+    });
+  }
+  for (const number of [correctScore, wrongScore, streakScore]) {
+    number.addEventListener('animationend', () => number.classList.remove('pop'));
   }
   document.getElementById('end-button').addEventListener('click', endGameEarly);
+  document.getElementById('end-cancel').addEventListener('click', () => endDialog.close());
+  document.getElementById('end-confirm').addEventListener('click', confirmEndGame);
   document.getElementById('share-button').addEventListener('click', shareResult);
   document.getElementById('copy-button').addEventListener('click', copyLink);
   document.getElementById('save-button').addEventListener('click', saveImage);
@@ -297,6 +345,12 @@ function init() {
   window.addEventListener('hashchange', () => {
     if (readSharedResult()) location.reload();
   });
+  if (document.fonts && document.fonts.ready) {
+    // The score card is a canvas: redraw it once the web fonts have arrived.
+    document.fonts.ready.then(() => {
+      if (shownResult) drawCard(shownResult);
+    });
+  }
 
   try {
     nameInput.value = localStorage.getItem('nostagalia-name') || '';
@@ -305,6 +359,7 @@ function init() {
   }
 
   resetGame();
+  initIntro();
 
   const shared = readSharedResult();
   if (shared) showSharedResult(shared);
@@ -321,18 +376,24 @@ function resetGame() {
   questionIndices = shuffle(questionIndices);
   correctScore.innerText = 0;
   wrongScore.innerText = 0;
+  streakScore.innerText = 0;
   loadQuestion();
 }
 
 function loadQuestion() {
+  stopAllTalking();
   if (questionIndex >= questionIndices.length) {
     endGame();
     return;
   }
   const idx = questionIndices[questionIndex];
   const answer = data.trivia[idx][1];
+  const total = questionIndices.length;
   questionElement.innerText = data.trivia[idx][0];
-  progressElement.innerText = 'Question ' + (questionIndex + 1) + ' of ' + questionIndices.length;
+  progressElement.innerText = (questionIndex + 1) + ' / ' + total;
+  progressFill.style.width = (questionIndex / total * 100) + '%';
+  progressTrack.setAttribute('aria-valuemax', total);
+  progressTrack.setAttribute('aria-valuenow', questionIndex);
 
   let allOptions = [...data.options];
   allOptions = shuffle(allOptions);
@@ -340,10 +401,20 @@ function loadQuestion() {
   options = shuffle([answer, ...allOptions.slice(0, 3)]);
 
   for (let i = 0; i < options.length; i++) {
-    optionButtons[i].value = options[i];
-    optionButtons[i].classList.remove('correct', 'wrong');
-    optionButtons[i].children[0].src = 'images/' + options[i] + '.png';
-    optionButtons[i].children[0].alt = displayName(options[i]);
+    const button = optionButtons[i];
+    button.value = options[i];
+    button.classList.remove('is-correct', 'is-wrong', 'was-wrong', 'is-dimmed');
+    button.style.setProperty('--mouth', MOUTH[options[i]][0] + '%');
+    button.style.setProperty('--mx', MOUTH[options[i]][1] + '%');
+    for (const img of button.querySelectorAll('img')) {
+      img.src = 'images/' + options[i] + '.png';
+    }
+    button.querySelector('.face-top').alt = displayName(options[i]);
+    replay(button, 'enter');
+  }
+  replay(questionElement, 'enter');
+  if (document.getElementById('main-page').style.display !== 'none') {
+    setPageColor(QUESTION_COLORS[questionIndex % QUESTION_COLORS.length]);
   }
   currentAnswer = answer;
   stats.misses = 0;
@@ -351,17 +422,108 @@ function loadQuestion() {
   questionIndex += 1;
 }
 
+/* ---------- Talking faces ---------- */
+
+// For each clip, how loud it is 30 times a second (0 to 1). The jaw follows this.
+const ENVELOPE_STEP = 1 / 30;
+const envelopes = {};
+const talkers = new Set();
+
+function loadEnvelope(url) {
+  if (envelopes[url]) return envelopes[url];
+  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (!Offline || !window.fetch || !/^https?:$/.test(location.protocol)) {
+    // Opened straight from disk, or a very old browser: the jaw just flaps in a steady rhythm.
+    envelopes[url] = Promise.resolve(null);
+    return envelopes[url];
+  }
+  envelopes[url] = fetch(url)
+    .then(response => response.arrayBuffer())
+    .then(bytes => new Promise((resolve, reject) => {
+      const decoding = new Offline(1, 1, 44100).decodeAudioData(bytes, resolve, reject);
+      if (decoding && decoding.catch) decoding.catch(reject);
+    }))
+    .then(buffer => {
+      const samples = buffer.getChannelData(0);
+      const size = Math.max(1, Math.floor(buffer.sampleRate * ENVELOPE_STEP));
+      const levels = [];
+      for (let start = 0; start < samples.length; start += size) {
+        let sum = 0;
+        const end = Math.min(samples.length, start + size);
+        for (let i = start; i < end; i++) sum += samples[i] * samples[i];
+        levels.push(Math.sqrt(sum / (end - start)));
+      }
+      // Scale against the clip's own loud moments so quiet recordings still move the jaw.
+      const sorted = [...levels].sort((a, b) => a - b);
+      const loud = sorted[Math.floor(sorted.length * 0.92)] || 1;
+      return levels.map(level => {
+        const scaled = Math.min(1, level / loud);
+        return scaled < 0.14 ? 0 : Math.pow(scaled, 0.7);
+      });
+    })
+    .catch(() => null);
+  return envelopes[url];
+}
+
+// Moves the jaw of the face on `button` in time with `audio` until the returned function is called.
+function startTalking(button, audio, url) {
+  let envelope = null;
+  let open = 0;
+  let stopped = false;
+  const startedAt = performance.now();
+  loadEnvelope(url).then(levels => { envelope = levels; });
+  button.classList.add('is-talking');
+
+  function frame(now) {
+    if (stopped) return;
+    let target = 0;
+    if (envelope) {
+      target = envelope[Math.min(envelope.length - 1, Math.floor(audio.currentTime / ENVELOPE_STEP))] || 0;
+    } else if (!audio.paused) {
+      const seconds = (now - startedAt) / 1000;
+      target = Math.max(0, Math.sin(seconds * 19)) * (0.55 + 0.45 * Math.sin(seconds * 5.3));
+    }
+    open += (target - open) * 0.45;
+    button.style.setProperty('--open', open.toFixed(3));
+    requestAnimationFrame(frame);
+  }
+  if (!prefersReducedMotion()) requestAnimationFrame(frame);
+
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    talkers.delete(stop);
+    // Another clip may still be talking through the same face.
+    const stillTalking = [...talkers].some(other => other.button === button);
+    if (!stillTalking) {
+      button.classList.remove('is-talking');
+      button.style.setProperty('--open', 0);
+    }
+  };
+  stop.button = button;
+  talkers.add(stop);
+  return stop;
+}
+
+function stopAllTalking() {
+  for (const stop of [...talkers]) stop();
+}
+
+// Plays one of the person's clips while their face on `button` talks.
 // Resolves when the clip ends. It also resolves if the clip cannot play
 // (blocked, missing, stalled) so a phone that refuses audio never freezes the game.
-function playClip(person, kind) {
+function playClip(person, kind, button) {
   const num = Math.floor(Math.random() * 5) + 1;
-  const audio = new Audio('audios/' + person + '-' + kind + '-' + num + '.mp4');
+  const url = 'audios/' + person + '-' + kind + '-' + num + '.mp4';
+  const audio = new Audio(url);
+  const stopTalking = startTalking(button, audio, url);
   return new Promise(resolve => {
     let done = false;
     const finish = () => {
       if (done) return;
       done = true;
       clearTimeout(timer);
+      stopTalking();
       resolve();
     };
     const timer = setTimeout(finish, 15000);
@@ -372,6 +534,13 @@ function playClip(person, kind) {
       playing.catch(() => setTimeout(finish, 700));
     }
   });
+}
+
+/* ---------- Answering ---------- */
+
+function bump(element, value) {
+  element.innerText = value;
+  replay(element, 'pop');
 }
 
 function onOptionClick(event) {
@@ -394,52 +563,233 @@ async function correctAnswer(button) {
     person.firstTry += 1;
     stats.streak += 1;
     stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
+    bump(streakScore, stats.streak);
   }
-  correctScore.innerText = stats.answered;
-  button.classList.remove('wrong');
-  button.classList.add('correct');
+  bump(correctScore, stats.answered);
+  progressFill.style.width = (stats.answered / questionIndices.length * 100) + '%';
+  progressTrack.setAttribute('aria-valuenow', stats.answered);
+  for (const other of optionButtons) {
+    other.classList.remove('is-wrong');
+    other.classList.toggle('is-dimmed', other !== button);
+  }
+  button.classList.remove('was-wrong');
+  button.classList.add('is-correct');
   const playedRound = round;
-  await playClip(button.value, 'correct');
+  await playClip(button.value, 'correct', button);
   if (playedRound !== round) return;
-  button.classList.remove('correct');
   loadQuestion();
 }
 
 function wrongAnswer(button) {
   stats.wrong += 1;
   stats.misses += 1;
-  stats.streak = 0;
+  if (stats.streak !== 0) {
+    stats.streak = 0;
+    bump(streakScore, 0);
+  }
   stats.people[button.value].accused += 1;
-  wrongScore.innerText = stats.wrong;
-  button.classList.remove('wrong');
-  void button.offsetWidth; // restart the shake if the same face is tapped again
-  button.classList.add('wrong');
-  playClip(button.value, 'wrong');
+  bump(wrongScore, stats.wrong);
+  button.classList.add('was-wrong');
+  replay(button, 'is-wrong'); // restarts the shake if the same face is tapped again
+  playClip(button.value, 'wrong', button);
 }
 
 function setStartPageVisible(visible) {
   const startPageDivs = document.getElementsByClassName('start-page');
   for (const div of startPageDivs)
     div.style.display = visible ? '' : 'none';
+  if (!visible) stopDemo();
+  if (visible) {
+    introScroller.scrollTop = 0;
+    introIndex = -1;
+    updateIntro();
+  }
 }
+
+/* ---------- Intro: full-screen pages before the game ---------- */
+
+const intro = document.getElementById('intro');
+const introScroller = document.getElementById('intro-scroller');
+const introPages = Array.from(introScroller.children);
+const introNext = document.getElementById('intro-next');
+const introDots = document.getElementById('intro-dots');
+let introIndex = -1;
+
+function initIntro() {
+  for (let i = 0; i < introPages.length; i++) {
+    introDots.appendChild(document.createElement('span'));
+  }
+  introScroller.addEventListener('scroll', updateIntro, { passive: true });
+  introNext.addEventListener('click', () => goToIntroPage(introIndex + 1));
+  document.addEventListener('keydown', onIntroKey);
+  window.addEventListener('resize', () => {
+    // Rotating the phone changes the page height: stay on the same page.
+    if (introIndex >= 0) introScroller.scrollTop = introPages[introIndex].offsetTop;
+  });
+  updateIntro();
+}
+
+// Works out which page is on screen; only that page's icons float.
+function updateIntro() {
+  const height = introScroller.clientHeight;
+  if (!height) return;
+  const index = Math.max(0, Math.min(introPages.length - 1, Math.round(introScroller.scrollTop / height)));
+  if (index === introIndex) return;
+  introIndex = index;
+  introPages.forEach((page, i) => page.classList.toggle('is-active', i === index));
+  Array.from(introDots.children).forEach((dot, i) => dot.classList.toggle('is-active', i === index));
+  introNext.classList.toggle('is-hidden', index === introPages.length - 1);
+  setPageColor(getComputedStyle(introPages[index]).backgroundColor);
+  if (introPages[index] === demoPage) playDemo();
+  else stopDemo();
+}
+
+// The "How to play" page: the game screen playing a round by itself.
+// Three wrong guesses, each face answering back, then the right one.
+const demoPage = document.getElementById('demo-page');
+const demoSlots = Array.from(demoPage.getElementsByClassName('demo-slot'));
+const demoScores = {
+  correct: document.getElementById('demo-correct'),
+  streak: document.getElementById('demo-streak'),
+  wrong: document.getElementById('demo-wrong'),
+};
+let demoRun = 0;
+
+function demoPause(ms, run) {
+  return new Promise(resolve => setTimeout(() => resolve(run === demoRun), ms));
+}
+
+function demoPick(slot, wrongSoFar) {
+  const card = slot.firstElementChild;
+  if (slot.dataset.right) {
+    for (const other of demoSlots) other.firstElementChild.classList.toggle('is-dimmed', other !== slot);
+    card.classList.add('is-correct');
+    demoScores.correct.innerText = 1;
+  } else {
+    card.classList.add('was-wrong');
+    demoScores.wrong.innerText = wrongSoFar + 1;
+  }
+  slot.classList.add('is-said');
+}
+
+function resetDemo() {
+  for (const slot of demoSlots) {
+    const card = slot.firstElementChild;
+    slot.classList.remove('is-said');
+    card.classList.remove('was-wrong', 'is-wrong', 'is-correct', 'is-dimmed', 'is-talking');
+    card.style.setProperty('--open', 0);
+  }
+  for (const score of Object.values(demoScores)) {
+    score.classList.remove('pop');
+    score.innerText = 0;
+  }
+}
+
+// Flaps the card's mouth for `ms`, like a clip would.
+function demoTalk(card, ms, run) {
+  return new Promise(resolve => {
+    const startedAt = performance.now();
+    let open = 0;
+    card.classList.add('is-talking');
+    function frame(now) {
+      const seconds = (now - startedAt) / 1000;
+      if (run !== demoRun || seconds * 1000 >= ms) {
+        card.classList.remove('is-talking');
+        card.style.setProperty('--open', 0);
+        resolve(run === demoRun);
+        return;
+      }
+      const target = Math.max(0, Math.sin(seconds * 19)) * (0.6 + 0.4 * Math.sin(seconds * 5.3));
+      open += (target - open) * 0.45;
+      card.style.setProperty('--open', open.toFixed(3));
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+async function playDemo() {
+  const run = ++demoRun;
+  resetDemo();
+  if (prefersReducedMotion()) {
+    // No motion: show how the round ends.
+    demoSlots.forEach((slot, i) => demoPick(slot, i));
+    return;
+  }
+  while (run === demoRun) {
+    if (!await demoPause(1000, run)) return;
+    let wrong = 0;
+    for (const slot of demoSlots) {
+      const card = slot.firstElementChild;
+      demoPick(slot, wrong);
+      if (slot.dataset.right) {
+        replay(demoScores.correct, 'pop');
+      } else {
+        wrong += 1;
+        replay(card, 'is-wrong');
+        replay(demoScores.wrong, 'pop');
+      }
+      if (!await demoTalk(card, 1300, run)) return;
+      if (!await demoPause(500, run)) return;
+    }
+    if (!await demoPause(3200, run)) return;
+    resetDemo();
+  }
+}
+
+function stopDemo() {
+  demoRun += 1;
+}
+
+function goToIntroPage(index) {
+  const page = introPages[Math.max(0, Math.min(introPages.length - 1, index))];
+  introScroller.scrollTo({ top: page.offsetTop, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+}
+
+function onIntroKey(event) {
+  if (intro.style.display === 'none') return;
+  const onButton = event.target.closest && event.target.closest('button');
+  if (event.key === 'ArrowDown' || event.key === 'PageDown' || (event.key === ' ' && !onButton)) {
+    event.preventDefault();
+    goToIntroPage(introIndex + 1);
+  } else if (event.key === 'ArrowUp' || event.key === 'PageUp') {
+    event.preventDefault();
+    goToIntroPage(introIndex - 1);
+  }
+}
+
+/* ---------- Starting and ending ---------- */
 
 function startGame() {
   setStartPageVisible(false);
   document.getElementById('game-over-page').style.display = 'none';
   document.getElementById('main-page').style.display = 'block';
-  document.getElementById('refresh').style.display = 'block';
+  setPageColor(QUESTION_COLORS[(questionIndex - 1) % QUESTION_COLORS.length]);
+  for (const button of optionButtons) replay(button, 'enter');
+  replay(questionElement, 'enter');
   stats.startedAt = Date.now();
   window.scrollTo(0, 0);
 }
 
 function endGameEarly() {
-  if (stats.answered === 0) {
-    if (confirm('You have not answered anything yet. Go back to the start?')) {
-      location.reload();
-    }
-    return;
+  const nothingYet = stats.answered === 0;
+  document.getElementById('end-dialog-text').innerText = nothingYet
+    ? 'You have not answered anything yet. Go back to the start?'
+    : 'You have answered ' + stats.answered + ' of ' + questionIndices.length +
+      ' questions. Your stats will cover those.';
+  document.getElementById('end-confirm').innerText = nothingYet ? 'Back to start' : 'See my stats';
+  if (endDialog.showModal) {
+    endDialog.showModal();
+  } else if (confirm(document.getElementById('end-dialog-text').innerText)) {
+    confirmEndGame();
   }
-  if (confirm('End the game here and see your stats?')) {
+}
+
+function confirmEndGame() {
+  if (endDialog.open) endDialog.close();
+  if (stats.answered === 0) {
+    location.reload();
+  } else {
     endGame();
   }
 }
@@ -447,8 +797,8 @@ function endGameEarly() {
 function endGame() {
   locked = true;
   round += 1;
+  stopAllTalking();
   document.getElementById('main-page').style.display = 'none';
-  document.getElementById('refresh').style.display = 'none';
   document.getElementById('game-over-page').style.display = 'block';
   document.getElementById('game-over-title').innerText = 'GAME OVER';
   document.getElementById('game-over-subtitle').innerText = 'Here is how you did';
@@ -458,6 +808,7 @@ function endGame() {
     // No share sheet on this browser: "Copy link" is the way to share.
     document.getElementById('share-button').style.display = 'none';
   }
+  setPageColor(OVER_COLOR);
   setStatus('');
   drawCard(buildResult());
   window.scrollTo(0, 0);
@@ -604,14 +955,14 @@ function shareUrl() {
 function shareText() {
   const r = shownResult;
   return 'I got ' + percent(r) + '% on Nostagalia (' + r.firstTry + '/' + r.answered +
-    ' on the first try, best streak ' + r.streak + '). Can you beat that?';
+    ' on the first guess, best streak ' + r.streak + '). Can you beat that?';
 }
 
 function showSharedResult(result) {
   setStartPageVisible(false);
   document.getElementById('main-page').style.display = 'none';
-  document.getElementById('refresh').style.display = 'none';
   document.getElementById('game-over-page').style.display = 'block';
+  setPageColor(OVER_COLOR);
   document.getElementById('game-over-title').innerText = 'Nostagalia';
   document.getElementById('game-over-subtitle').innerText =
     (result.name || 'A friend') + ' played and scored';
@@ -630,8 +981,8 @@ function leaveSharedResult() {
 
 /* ---------- Score card: drawn on a canvas so it can be shared as an image ---------- */
 
-const CARD_SANS = '"Roboto", "Segoe UI", "Helvetica Neue", Arial, sans-serif';
-const CARD_SERIF = '"Bookman Old Style", Georgia, "Times New Roman", serif';
+const CARD_SANS = '"Nunito", "Segoe UI", "Helvetica Neue", Arial, sans-serif';
+const CARD_SERIF = '"Besley", "Bookman Old Style", Georgia, "Times New Roman", serif';
 
 function roundedRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -662,7 +1013,7 @@ function drawCard(result) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
 
-  ctx.fillStyle = '#2ab7bc';
+  ctx.fillStyle = '#29b9bd';
   ctx.fillRect(0, 0, W, H);
 
   ctx.fillStyle = '#ffffff';
@@ -678,15 +1029,15 @@ function drawCard(result) {
   fitText(ctx, pct + '%', W / 2, 428, 860, 200, 'bold', CARD_SANS);
   ctx.fillStyle = '#d0d0d0';
   const caption = result.answered === result.total
-    ? 'right on the first try'
-    : 'right on the first try · ' + result.answered + ' of ' + result.total + ' questions';
+    ? 'right on the first guess'
+    : 'right on the first guess · ' + result.answered + ' of ' + result.total + ' questions';
   fitText(ctx, caption, W / 2, 492, 860, 38, 'normal', CARD_SANS);
   ctx.fillStyle = '#e7c63f';
   fitText(ctx, rankTitle(result), W / 2, 572, 860, 50, 'bold italic', CARD_SERIF);
 
   // Number tiles
   const tiles = [
-    [result.firstTry + '/' + result.answered, 'First try'],
+    [result.firstTry + '/' + result.answered, 'First guess'],
     [String(result.wrong), 'Wrong guesses'],
     [String(result.streak), 'Best streak'],
     [formatTime(result.seconds), 'Time'],
@@ -706,9 +1057,9 @@ function drawCard(result) {
   // People tiles
   const people = [
     ['Knows best', result.best,
-      result.best && result.best.firstTry + '/' + result.best.asked + ' first try', '#3d8f3d'],
+      result.best && result.best.firstTry + '/' + result.best.asked + ' first guess', '#3d8f3d'],
     ['Knows least', result.worst,
-      result.worst && result.worst.firstTry + '/' + result.worst.asked + ' first try', '#b8455a'],
+      result.worst && result.worst.firstTry + '/' + result.worst.asked + ' first guess', '#b8455a'],
     ['Wrongly accused', result.accused,
       result.accused && result.accused.times + (result.accused.times === 1 ? ' time' : ' times'), '#c4621f'],
   ];
@@ -746,7 +1097,7 @@ function drawCard(result) {
   }
 
   scoreCard.setAttribute('aria-label',
-    (result.name ? result.name + '’s scorecard: ' : 'Scorecard: ') + pct + '% right on the first try (' +
+    (result.name ? result.name + '’s scorecard: ' : 'Scorecard: ') + pct + '% right on the first guess (' +
     result.firstTry + ' of ' + result.answered + '), ' + result.wrong + ' wrong guesses, best streak ' +
     result.streak + ', time ' + formatTime(result.seconds) + '. ' + rankTitle(result) + '.');
 

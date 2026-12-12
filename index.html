@@ -1,59 +1,9 @@
 <!DOCTYPE html>
 <html>
-    <!-- 
-                                      ...:....  .                                         
-                            .:::...-======---------::...:.                                
-                          :=+++++=================---------:::::..:....                   
-                       .-++++++++++++++++=++================---====-:....     -=-.        
-         :=           -=++++++++++++++++++++++================-==========-.:.*%+==-       
-        .+*+.        .-++**+++**+++++++++++++++++========++================+#%%+=+=-      
-       .##**+=:    .=+****++****++++++++++++++++++++++++++++++++++++++++*##%#%%#+++=      
-        ...:=+*+==+*****+++*****++***++++++++++++++++++++++++++++++***#######*-::..       
-              .+***+**+++++********+++++++++++++++++++++++++++++#%%###****++++.           
-              -**####*++++++++++++*++++++++++++++++++++++++++===*####**+++++++-           
-             =******++++++++++++++++++++========++++======+++====###++++++++++:           
-            =*******++++++++++++++++++==================================++++++:           
-            ********++++++++====++======================================+++***=           
-           .**##***+++++=================================================++***+           
-           .###**++++++++=================================================++***:          
-           :###*+++++++++++++==============================================+***.          
-           :*##++++++++++++++++++++++++++++===++++++=+++++++++==============**+           
-            *#*++++++++****************++++++++++++*************++++++======+*+=:         
-            =#++++****************##******++++*************++++++++++========**==-        
-            -*+++************##*********+++++++********#####****++++++++=====++==-:       
-            =*+++++++***##############**++++++++*****######**#******++++======++===.      
-            *+++++****############*****+++++++++++*************++++++========-=++==.      
-           :*+++++++++***************+++++++++=++++++**********+++===========--=+=.       
-           =+++++++++++++*********+++++++++++++=+++++++++++++++++===============+         
-           ++++++++++++++++++++++++*++++++++++++++++++++++++++++++++++===========         
-          :++++++++++++++++++******++++++++++++++++++++*********+++++++++++++++=+         
-          -++++++++++++*********+++++++++++++++++++++++++************+++++++++++=         
-          =***+++++***************+++++++++++++++++++***********#####****+++++++=         
-          =********################*+++++++++++++++**###############%%##***+****:         
-          =*******##%%%%%%%###%%%%%%##***********###%%%%%%%#########%%%#********          
-          :###****#%%%%%%###%%%%%%%%%%%##***###%%%%%%%%%%####*#####*#%%#*******+          
-           #####***%%%###########%###**#######################******#%#****####:          
-           -#####**#%#****#######**********************####*********#%#**#####=           
-            +#####*####**********##########*******####************#####*#####*            
-             *#########*****************************************####%########.            
-              +%#########*####******************************#######%%#######-             
-               =##################*********************############%%###%%#-              
-                .##%#####%######%#####################%%##########%%%%%%%#-               
-                  =#%%%%%%%%#%##%###%%%%%%%%%%%%%%%%%%%##########%%%%%%%%-                
-                   .*%%%%%%%%%%##%%#%%#%%%%%%%%%%%%#%%#########%%@@%%%%%:                 
-                     +%%%%%%%%%%#%%%%##%%###%%%%#######%%##%%%%@@@%%%%#:                  
-                      .=%%%%%@@@%%%%%%%%%############%%%%%%%%@@@%@@%%=                    
-                         -#%%%@@@@@%%%%%%%#%%%#####%%%%%%@@@@@@@@@%=                      
-                           :*%%%%%@@@@@%%%%%%%%%%%%@@@@@@@@@@@@@%=                        
-                             .-*%%%@@@@@@@@@@@@@@@@@@@@@@@@@@%+:                          
-                                .=*%@@@@@@@@@@@@@@@@@@@@@#+-.                             
-                                    .-=*%@@@@@@@@@@%*+-:                                  
-                                             .:::. 
-     -->
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#2ab7bc">
+    <meta name="theme-color" content="#29b9bd">
     <meta name="robots" content="noindex, nofollow">
     <meta name="description" content="A simple trivia game made on the occasion of Reza's wedding. How well do you know the Secret Group?">
     <meta property="og:title" content="Nostagalia">
@@ -62,74 +12,229 @@
     <meta property="og:url" content="https://abid357.github.io/nostagalia/">
     <meta property="og:image" content="https://abid357.github.io/nostagalia/images/start-page-1.png">
     <title>Nostagalia</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:ital,wght@1,500;1,700&family=Nunito:wght@600;700;800;900&family=Patrick+Hand&display=swap">
     <link rel="stylesheet" type="text/css" href="styles.css">
 </head>
 
 <body>
-    <div class="start-page center">
-        <img class="slide" src="images/start-page-1.png" alt="Welcome to Nostagalia" />
-    </div>
-    <div class="start-page center">
-        <img class="slide" src="images/start-page-2.png" alt="A simple trivia game made on the occasion of Reza's wedding, dedicated to the members of the Secret Group." />
-    </div>
-    <div class="start-page card-separator">
-        THERE ARE <strong id="question-count">100</strong> QUESTIONS
-    </div>
-    <div class="start-page center">
-        <img class="slide" src="images/start-page-3.png" alt="Try to select (or guess) the right person that fits the answer. Watch out though! If you answer incorrectly, you will be taunted. So keep your sound on!" />
-    </div>
-    <div class="start-page center">
-        <img class="slide slide-full" src="images/tutorial.png" alt="Tutorial">
-    </div>
-    <div class="card-separator start-page have-fun">
-        <p>HAVE FUN</p>
-        <p>Oh and there is an ogre among us hidden in this page. Spot him in 6 different places if you can.</p>
-        <p>The last one won't be so easy!</p>
-    </div>
-    <div class="start-page container play-container">
-        <button type="button" class="button" onclick="startGame()">PLAY</button>
-    </div>
-    <div id="main-page" class="container" style="display: none;">
-        <h1>Nostagalia</h1>
-        <div id="progress" class="progress"></div>
-        <div class="score-container">
-            <div class="score-correct">
-                <h1 id="correct-score">0</h1>
-                <div>
-                    Correct
+    <div id="intro" class="start-page intro">
+        <div id="intro-scroller" class="intro-scroller">
+            <section class="intro-page" style="background-color: #29b9bd;">
+                <div class="stage">
+                    <img class="sprite float" src="images/intro/s1-icon01.png" alt="" style="--w:103;--lx:10.43%;--ly:36.46%;--px:15.71%;--py:8.37%;--ps:1.1;--fx:6;--fy:7;--fr:3.6deg;--ft:8.5s;--fd:-7.5s">
+                    <img class="sprite float" src="images/intro/s1-icon02.png" alt="" style="--w:104;--lx:11.41%;--ly:86.81%;--px:51.34%;--py:6.92%;--ps:1.1;--fx:-5;--fy:7;--fr:-3.2deg;--ft:7.0s;--fd:-2.8s">
+                    <img class="sprite float" src="images/intro/s1-icon03.png" alt="" style="--w:76;--lx:15.08%;--ly:11.74%;--px:81.45%;--py:7.86%;--ps:1.1;--fx:4;--fy:7;--fr:2.8deg;--ft:9.5s;--fd:-6.1s">
+                    <img class="sprite float" src="images/intro/s1-icon04.png" alt="" style="--w:102;--lx:19.30%;--ly:65.83%;--px:31.79%;--py:19.51%;--ps:1.1;--fx:9;--fy:7;--fr:2.5deg;--ft:8.0s;--fd:-1.5s">
+                    <img class="sprite float" src="images/intro/s1-icon05.png" alt="" style="--w:106;--lx:29.77%;--ly:26.25%;--px:66.39%;--py:19.31%;--ps:1.1;--fx:-8;--fy:8;--fr:-2.1deg;--ft:6.5s;--fd:-4.8s">
+                    <img class="sprite float" src="images/intro/s1-icon06.png" alt="" style="--w:106;--lx:33.52%;--ly:86.25%;--px:15.04%;--py:31.53%;--ps:1.1;--fx:7;--fy:8;--fr:4.7deg;--ft:9.1s;--fd:-0.2s">
+                    <img class="sprite float" src="images/intro/s1-icon07.png" alt="" style="--w:100;--lx:45.31%;--ly:18.47%;--px:48.90%;--py:32.94%;--ps:1.1;--fx:6;--fy:8;--fr:4.3deg;--ft:7.6s;--fd:-3.5s">
+                    <img class="sprite float" src="images/intro/s1-icon08.png" alt="" style="--w:102;--lx:48.59%;--ly:73.82%;--px:84.48%;--py:31.24%;--ps:1.1;--fx:-4;--fy:9;--fr:-3.9deg;--ft:6.1s;--fd:-6.8s">
+                    <img class="sprite float" src="images/intro/s1-icon09.png" alt="" style="--w:70;--lx:60.62%;--ly:9.72%;--px:17.00%;--py:67.62%;--ps:1.1;--fx:9;--fy:9;--fr:3.5deg;--ft:8.6s;--fd:-2.2s">
+                    <img class="sprite float" src="images/intro/s1-icon10.png" alt="" style="--w:90;--lx:64.69%;--ly:69.44%;--px:49.36%;--py:68.75%;--ps:1.1;--fx:8;--fy:9;--fr:3.1deg;--ft:7.2s;--fd:-5.5s">
+                    <img class="sprite float" src="images/intro/s1-icon11.png" alt="" style="--w:73;--lx:70.20%;--ly:27.08%;--px:85.57%;--py:67.02%;--ps:1.1;--fx:-7;--fy:9;--fr:-2.7deg;--ft:5.7s;--fd:-0.9s">
+                    <img class="sprite float" src="images/intro/s1-icon12.png" alt="" style="--w:102;--lx:71.88%;--ly:88.06%;--px:16.43%;--py:79.48%;--ps:1.1;--fx:6;--fy:10;--fr:2.3deg;--ft:8.2s;--fd:-4.2s">
+                    <img class="sprite float" src="images/intro/s1-icon13.png" alt="" style="--w:82;--lx:79.61%;--ly:51.53%;--px:49.88%;--py:79.80%;--ps:1.1;--fx:5;--fy:10;--fr:4.9deg;--ft:6.7s;--fd:-7.5s">
+                    <img class="sprite float" src="images/intro/s1-icon14.png" alt="" style="--w:104;--lx:85.55%;--ly:14.31%;--px:84.67%;--py:78.47%;--ps:1.1;--fx:-4;--fy:10;--fr:-4.5deg;--ft:9.3s;--fd:-2.9s">
+                    <img class="sprite float" src="images/intro/s1-icon15.png" alt="" style="--w:98;--lx:89.61%;--ly:79.03%;--px:18.05%;--py:90.84%;--ps:1.1;--fx:9;--fy:5;--fr:4.1deg;--ft:7.8s;--fd:-6.2s">
+                    <img class="sprite float" src="images/intro/s1-icon16.png" alt="" style="--w:82;--lx:90.78%;--ly:33.33%;--px:81.02%;--py:89.83%;--ps:1.1;--fx:7;--fy:5;--fr:3.7deg;--ft:6.3s;--fd:-1.6s">
+                    <img class="sprite" src="images/intro/s1-title.png" alt="Welcome to Nostagalia" style="--w:414;--lx:50.16%;--ly:50.21%;--px:50.00%;--py:50.00%;--ps:1.4">
                 </div>
-            </div>
-            <div id="question"></div>
-            <div class="score-wrong">
-                <h1 id="wrong-score">0</h1>
-                <div>
-                    Wrong
+            </section>
+            <section class="intro-page" style="background-color: #3f6fa9;">
+                <div class="stage">
+                    <img class="sprite float" src="images/intro/s2-icon01.png" alt="" style="--w:71;--lx:7.30%;--ly:13.82%;--px:11.25%;--py:4.54%;--ps:1.1;--fx:-9;--fy:9;--fr:-3.8deg;--ft:8.2s;--fd:-3.6s">
+                    <img class="sprite float" src="images/intro/s2-icon02.png" alt="" style="--w:72;--lx:10.78%;--ly:81.46%;--px:37.72%;--py:5.76%;--ps:1.1;--fx:-7;--fy:9;--fr:-3.4deg;--ft:6.7s;--fd:-7.0s">
+                    <img class="sprite float" src="images/intro/s2-icon03.png" alt="" style="--w:71;--lx:22.54%;--ly:21.25%;--px:64.38%;--py:3.81%;--ps:1.1;--fx:6;--fy:10;--fr:3.0deg;--ft:9.2s;--fd:-2.3s">
+                    <img class="sprite float" src="images/intro/s2-icon04.png" alt="" style="--w:71;--lx:29.26%;--ly:91.67%;--px:90.20%;--py:5.77%;--ps:1.1;--fx:-5;--fy:10;--fr:-2.6deg;--ft:7.7s;--fd:-5.7s">
+                    <img class="sprite float" src="images/intro/s2-icon05.png" alt="" style="--w:71;--lx:36.29%;--ly:9.24%;--px:23.56%;--py:12.88%;--ps:1.1;--fx:-4;--fy:10;--fr:-2.2deg;--ft:6.3s;--fd:-1.0s">
+                    <img class="sprite float" src="images/intro/s2-icon06.png" alt="" style="--w:71;--lx:41.52%;--ly:74.79%;--px:50.08%;--py:13.08%;--ps:1.1;--fx:9;--fy:10;--fr:4.9deg;--ft:8.8s;--fd:-4.3s">
+                    <img class="sprite float" src="images/intro/s2-icon07.png" alt="" style="--w:74;--lx:50.70%;--ly:9.72%;--px:73.42%;--py:12.49%;--ps:1.1;--fx:-8;--fy:5;--fr:-4.5deg;--ft:7.3s;--fd:-7.7s">
+                    <img class="sprite float" src="images/intro/s2-icon08.png" alt="" style="--w:72;--lx:59.69%;--ly:91.25%;--px:14.50%;--py:84.82%;--ps:1.1;--fx:-7;--fy:5;--fr:-4.1deg;--ft:5.8s;--fd:-3.0s">
+                    <img class="sprite float" src="images/intro/s2-icon09.png" alt="" style="--w:71;--lx:71.13%;--ly:7.15%;--px:49.87%;--py:84.59%;--ps:1.1;--fx:5;--fy:5;--fr:3.7deg;--ft:8.4s;--fd:-6.4s">
+                    <img class="sprite float" src="images/intro/s2-icon03.png" alt="" style="--w:71;--lx:75.82%;--ly:93.96%;--px:84.31%;--py:84.74%;--ps:1.1;--fx:-4;--fy:6;--fr:-3.3deg;--ft:6.9s;--fd:-1.7s">
+                    <img class="sprite float" src="images/intro/s2-icon11.png" alt="" style="--w:71;--lx:85.43%;--ly:11.04%;--px:28.53%;--py:93.17%;--ps:1.1;--fx:-9;--fy:6;--fr:-2.9deg;--ft:9.4s;--fd:-5.0s">
+                    <img class="sprite float" src="images/intro/s2-icon12.png" alt="" style="--w:71;--lx:90.12%;--ly:89.51%;--px:68.80%;--py:92.16%;--ps:1.1;--fx:8;--fy:6;--fr:2.5deg;--ft:7.9s;--fd:-0.4s">
+                    <img class="sprite" src="images/intro/s2-text.png" alt="A simple trivia game made on the occasion of Reza's wedding dedicated to the members of the Secret Group." style="--w:572;--lx:26.09%;--ly:51.39%;--px:50.00%;--py:27.50%;--ps:1.1">
+                    <img class="sprite" src="images/intro/s2-photo.png" alt="The Secret Group around a table" style="--w:612;--lx:73.59%;--ly:50.28%;--px:50.00%;--py:60.31%;--ps:1.08">
                 </div>
+            </section>
+            <section class="intro-page intro-text">
+                <p class="intro-big">THERE ARE <strong id="question-count">100</strong> QUESTIONS</p>
+            </section>
+            <section class="intro-page" style="background-color: #944e80;">
+                <div class="stage">
+                    <img class="sprite float" src="images/intro/s3-icon01.png" alt="" style="--w:83;--lx:8.32%;--ly:58.26%;--px:17.36%;--py:80.86%;--ps:1.2;--fx:-5;--fy:6;--fr:-4.0deg;--ft:7.9s;--fd:-7.8s">
+                    <img class="sprite float" src="images/intro/s3-icon02.png" alt="" style="--w:64;--lx:16.09%;--ly:33.75%;--px:17.36%;--py:16.80%;--ps:1.2;--fx:4;--fy:6;--fr:3.6deg;--ft:6.4s;--fd:-3.2s">
+                    <img class="sprite float" src="images/intro/s3-icon03.png" alt="" style="--w:90;--lx:37.19%;--ly:8.75%;--px:50.00%;--py:9.38%;--ps:1.2;--fx:8;--fy:6;--fr:3.2deg;--ft:8.9s;--fd:-6.5s">
+                    <img class="sprite float" src="images/intro/s3-icon04.png" alt="" style="--w:100;--lx:50.00%;--ly:83.89%;--px:50.00%;--py:82.97%;--ps:1.2;--fx:-7;--fy:6;--fr:-2.8deg;--ft:7.4s;--fd:-1.8s">
+                    <img class="sprite float" src="images/intro/s3-icon05.png" alt="" style="--w:58;--lx:91.09%;--ly:65.14%;--px:83.33%;--py:80.47%;--ps:1.2;--fx:6;--fy:7;--fr:2.4deg;--ft:6.0s;--fd:-5.2s">
+                    <img class="sprite float" src="images/intro/s3-icon06.png" alt="" style="--w:104;--lx:92.19%;--ly:31.04%;--px:81.94%;--py:16.80%;--ps:1.2;--fx:5;--fy:7;--fr:2.0deg;--ft:8.5s;--fd:-0.5s">
+                    <img class="sprite only-landscape" src="images/intro/s3-line1.png" alt="Try to select (or guess) the right person that fits the answer." style="--w:1101;--lx:49.88%;--ly:19.93%">
+                    <img class="sprite only-portrait" src="images/intro/s3-line1a.png" alt="Try to select (or guess) the right" style="--w:588;--px:50.00%;--py:26.95%;--ps:1.1">
+                    <img class="sprite only-portrait" src="images/intro/s3-line1b.png" alt="person that fits the answer." style="--w:511;--px:50.00%;--py:32.03%;--ps:1.1">
+                    <img class="sprite" src="images/intro/s3-line2.png" alt="Watch out though!" style="--w:586;--lx:50.94%;--ly:39.86%;--px:50.00%;--py:44.92%;--ps:1.1">
+                    <img class="sprite only-landscape" src="images/intro/s3-line3.png" alt="If you answer incorrectly, you will be taunted." style="--w:843;--lx:49.88%;--ly:58.40%">
+                    <img class="sprite only-portrait" src="images/intro/s3-line3a.png" alt="If you answer incorrectly," style="--w:469;--px:50.00%;--py:57.42%;--ps:1.1">
+                    <img class="sprite only-portrait" src="images/intro/s3-line3b.png" alt="you will be taunted." style="--w:370;--px:50.00%;--py:62.50%;--ps:1.1">
+                    <img class="sprite" src="images/intro/s3-line4.png" alt="So keep your sound on!" style="--w:438;--lx:49.92%;--ly:69.38%;--px:50.00%;--py:70.70%;--ps:1.1">
+                </div>
+            </section>
+            <section id="demo-page" class="intro-page intro-demo">
+                <div class="demo">
+                    <p class="demo-title">How to play</p>
+                    <p class="demo-lead">Read the clue, then tap the right face.</p>
+                    <div class="demo-game" aria-hidden="true">
+                    <div class="scoreboard">
+                        <div class="score score-correct">
+                            <span class="score-icon"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                            <span id="demo-correct" class="score-number">0</span>
+                            <span class="score-label">Correct</span>
+                        </div>
+                        <div class="score score-streak">
+                            <span class="score-icon"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z" fill="currentColor"/></svg></span>
+                            <span id="demo-streak" class="score-number">0</span>
+                            <span class="score-label">Streak</span>
+                        </div>
+                        <div class="score score-wrong">
+                            <span class="score-icon"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M6.5 6.5l11 11m0-11l-11 11" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></span>
+                            <span id="demo-wrong" class="score-number">0</span>
+                            <span class="score-label">Wrong</span>
+                        </div>
+                    </div>
+                    <div class="question-card">Every group has that one friend who always captures moments and is the default photographer.</div>
+                    <div class="options">
+                        <div class="demo-slot">
+                            <div class="option" style="--mouth:68%;--mx:50%">
+                                <span class="face">
+                                    <span class="face-mouth"></span>
+                                    <img class="face-top" src="images/abdulrehman.png" alt="">
+                                    <img class="face-jaw" src="images/abdulrehman.png" alt="">
+                                </span>
+                                <span class="option-badge"></span>
+                            </div>
+                            <span class="demo-say">Ye nah</span>
+                        </div>
+                        <div class="demo-slot">
+                            <div class="option" style="--mouth:77%;--mx:46%">
+                                <span class="face">
+                                    <span class="face-mouth"></span>
+                                    <img class="face-top" src="images/huzaifa.png" alt="">
+                                    <img class="face-jaw" src="images/huzaifa.png" alt="">
+                                </span>
+                                <span class="option-badge"></span>
+                            </div>
+                            <span class="demo-say">That's incorrect</span>
+                        </div>
+                        <div class="demo-slot">
+                            <div class="option" style="--mouth:68%;--mx:49%">
+                                <span class="face">
+                                    <span class="face-mouth"></span>
+                                    <img class="face-top" src="images/abid.png" alt="">
+                                    <img class="face-jaw" src="images/abid.png" alt="">
+                                </span>
+                                <span class="option-badge"></span>
+                            </div>
+                            <span class="demo-say">Uh chill mate</span>
+                        </div>
+                        <div class="demo-slot" data-right="1">
+                            <div class="option" style="--mouth:74%;--mx:35%">
+                                <span class="face">
+                                    <span class="face-mouth"></span>
+                                    <img class="face-top" src="images/reza.png" alt="">
+                                    <img class="face-jaw" src="images/reza.png" alt="">
+                                </span>
+                                <span class="option-badge"></span>
+                            </div>
+                            <span class="demo-say">Heh noice</span>
+                        </div>
+                    </div>
+                    </div>
+                    <p class="demo-foot">A wrong guess gets you roasted. The right one turns green and takes you to the next clue.</p>
+                </div>
+            </section>
+            <section class="intro-page intro-text have-fun">
+                <p class="intro-big">HAVE FUN</p>
+                <button type="button" class="button" onclick="startGame()">PLAY</button>
+            </section>
+        </div>
+        <button type="button" id="intro-next" class="intro-next" aria-label="Next page">
+            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div id="intro-dots" class="intro-dots" aria-hidden="true"></div>
+    </div>
+    <div id="main-page" class="game" style="display: none;">
+        <header class="game-header">
+            <span class="game-title">Nostagalia</span>
+            <button type="button" id="end-button" class="pill-button">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 21V4m0 1h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                End game
+            </button>
+        </header>
+        <div class="progress-row">
+            <span id="progress" class="progress-label">1 / 200</span>
+            <div id="progress-track" class="progress-track" role="progressbar" aria-label="Questions answered" aria-valuemin="0" aria-valuemax="200" aria-valuenow="0">
+                <div id="progress-fill" class="progress-fill"></div>
             </div>
         </div>
-        <div id="options">
-            <div class="option-container">
-                <button type="button" class="option">
-                    <img src="" alt="Face 1">
-                </button>
-                <button type="button" class="option">
-                    <img src="" alt="Face 2">
-                </button>
+        <div class="scoreboard">
+            <div class="score score-correct">
+                <span class="score-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <span id="correct-score" class="score-number">0</span>
+                <span class="score-label">Correct</span>
             </div>
-            <div class="option-container">
-                <button type="button" class="option">
-                    <img src="" alt="Face 3">
-                </button>
-                <button type="button" class="option">
-                    <img src="" alt="Face 4">
-                </button>
+            <div class="score score-streak">
+                <span class="score-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z" fill="currentColor"/></svg></span>
+                <span id="streak-score" class="score-number">0</span>
+                <span class="score-label">Streak</span>
             </div>
+            <div class="score score-wrong">
+                <span class="score-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M6.5 6.5l11 11m0-11l-11 11" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></span>
+                <span id="wrong-score" class="score-number">0</span>
+                <span class="score-label">Wrong</span>
+            </div>
+        </div>
+        <div id="question" class="question-card"></div>
+        <div id="options" class="options">
+            <button type="button" class="option">
+                <span class="face">
+                    <span class="face-mouth"></span>
+                    <img class="face-top" src="" alt="Face 1">
+                    <img class="face-jaw" src="" alt="">
+                </span>
+                <span class="option-badge" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="option">
+                <span class="face">
+                    <span class="face-mouth"></span>
+                    <img class="face-top" src="" alt="Face 2">
+                    <img class="face-jaw" src="" alt="">
+                </span>
+                <span class="option-badge" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="option">
+                <span class="face">
+                    <span class="face-mouth"></span>
+                    <img class="face-top" src="" alt="Face 3">
+                    <img class="face-jaw" src="" alt="">
+                </span>
+                <span class="option-badge" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="option">
+                <span class="face">
+                    <span class="face-mouth"></span>
+                    <img class="face-top" src="" alt="Face 4">
+                    <img class="face-jaw" src="" alt="">
+                </span>
+                <span class="option-badge" aria-hidden="true"></span>
+            </button>
         </div>
     </div>
 
-    <div id="game-over-page" class="container" style="display: none;">
-        <h1 id="game-over-title">GAME OVER</h1>
-        <div id="game-over-subtitle" class="your-score">Here is how you did</div>
+    <div id="game-over-page" class="over" style="display: none;">
+        <h1 id="game-over-title" class="over-title">GAME OVER</h1>
+        <div id="game-over-subtitle" class="over-subtitle">Here is how you did</div>
         <canvas id="score-card" class="score-card" width="1080" height="1350" role="img" aria-label="Score card"></canvas>
         <div id="own-result-controls">
             <input id="player-name" class="player-name" type="text" maxlength="20" autocomplete="given-name"
@@ -140,17 +245,22 @@
                 <button type="button" id="save-button" class="action">Save image</button>
             </div>
             <div id="share-status" class="share-status" role="status"></div>
-            <button type="button" id="again-button" class="action action-quiet">Play again</button>
+            <button type="button" id="again-button" class="pill-button">Play again</button>
         </div>
         <div id="shared-result-controls" style="display: none;">
-            <div class="your-score">Can you beat that?</div>
+            <div class="over-subtitle">Can you beat that?</div>
             <button type="button" id="challenge-button" class="button">PLAY</button>
         </div>
     </div>
 
-    <div id="refresh" class="refresh" style="display: none;">
-        <button type="button" id="end-button" class="link-button">End the game and see my stats</button>
-    </div>
+    <dialog id="end-dialog" class="sheet" aria-labelledby="end-dialog-title">
+        <h2 id="end-dialog-title">End the game?</h2>
+        <p id="end-dialog-text"></p>
+        <div class="sheet-actions">
+            <button type="button" id="end-cancel" class="action">Keep playing</button>
+            <button type="button" id="end-confirm" class="action action-primary">See my stats</button>
+        </div>
+    </dialog>
 
     <script src="script.js"></script>
 </body>
