@@ -411,6 +411,11 @@ function loadQuestion() {
       img.src = 'images/' + options[i] + '.png';
     }
     button.querySelector('.face-top').alt = displayName(options[i]);
+    // Choose this face's clip now and get it ready, so its mouth can follow
+    // the voice from the first word when the face is picked.
+    const clip = clipUrl(options[i], options[i] === answer ? 'correct' : 'wrong');
+    nextClip.set(button, clip);
+    loadEnvelope(clip);
     replay(button, 'enter');
   }
   replay(questionElement, 'enter');
@@ -429,6 +434,11 @@ function loadQuestion() {
 const ENVELOPE_STEP = 1 / 30;
 const envelopes = {};
 const talkers = new Set();
+const nextClip = new Map(); // option button -> the clip it will play on this question
+
+function clipUrl(person, kind) {
+  return 'audios/' + person + '-' + kind + '-' + (Math.floor(Math.random() * 5) + 1) + '.mp4';
+}
 
 function loadEnvelope(url) {
   if (envelopes[url]) return envelopes[url];
@@ -468,21 +478,26 @@ function loadEnvelope(url) {
 
 // Moves the jaw of the face on `button` in time with `audio` until the returned function is called.
 function startTalking(button, audio, url) {
-  let envelope = null;
+  // undefined while the clip's loudness is still being worked out, null if that failed.
+  let envelope;
   let open = 0;
   let stopped = false;
-  const startedAt = performance.now();
   loadEnvelope(url).then(levels => { envelope = levels; });
   button.classList.add('is-talking');
 
   function frame(now) {
     if (stopped) return;
+    // The mouth only ever moves with sound that is actually coming out: it stays shut
+    // while the clip is still loading, and through any silence at the start of the clip.
     let target = 0;
-    if (envelope) {
-      target = envelope[Math.min(envelope.length - 1, Math.floor(audio.currentTime / ENVELOPE_STEP))] || 0;
-    } else if (!audio.paused) {
-      const seconds = (now - startedAt) / 1000;
-      target = Math.max(0, Math.sin(seconds * 19)) * (0.55 + 0.45 * Math.sin(seconds * 5.3));
+    const seconds = audio.currentTime;
+    if (seconds > 0 && !audio.paused && !audio.ended) {
+      if (envelope) {
+        target = envelope[Math.min(envelope.length - 1, Math.floor(seconds / ENVELOPE_STEP))] || 0;
+      } else if (envelope === null) {
+        // No loudness data (opened from disk, or a very old browser): a steady flap instead.
+        target = Math.max(0, Math.sin(seconds * 19)) * (0.55 + 0.45 * Math.sin(seconds * 5.3));
+      }
     }
     open += (target - open) * 0.45;
     button.style.setProperty('--open', open.toFixed(3));
@@ -514,8 +529,7 @@ function stopAllTalking() {
 // Resolves when the clip ends. It also resolves if the clip cannot play
 // (blocked, missing, stalled) so a phone that refuses audio never freezes the game.
 function playClip(person, kind, button) {
-  const num = Math.floor(Math.random() * 5) + 1;
-  const url = 'audios/' + person + '-' + kind + '-' + num + '.mp4';
+  const url = nextClip.get(button) || clipUrl(person, kind);
   const audio = new Audio(url);
   const stopTalking = startTalking(button, audio, url);
   return new Promise(resolve => {
