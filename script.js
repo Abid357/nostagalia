@@ -404,6 +404,7 @@ function loadQuestion() {
     const button = optionButtons[i];
     button.value = options[i];
     button.classList.remove('is-correct', 'is-wrong', 'was-wrong', 'is-dimmed');
+    button.removeAttribute('aria-disabled');
     button.style.setProperty('--mouth', MOUTH[options[i]][0] + '%');
     button.style.setProperty('--mx', MOUTH[options[i]][1] + '%');
     for (const img of button.querySelectorAll('img')) {
@@ -546,6 +547,8 @@ function bump(element, value) {
 function onOptionClick(event) {
   const button = event.currentTarget;
   if (locked || !button.value) return;
+  // A face already tried on this question cannot be picked (or counted) again.
+  if (button.classList.contains('was-wrong')) return;
   if (button.value === currentAnswer) {
     correctAnswer(button);
   } else {
@@ -590,7 +593,8 @@ function wrongAnswer(button) {
   stats.people[button.value].accused += 1;
   bump(wrongScore, stats.wrong);
   button.classList.add('was-wrong');
-  replay(button, 'is-wrong'); // restarts the shake if the same face is tapped again
+  button.setAttribute('aria-disabled', 'true');
+  replay(button, 'is-wrong');
   playClip(button.value, 'wrong', button);
 }
 

@@ -869,8 +869,10 @@ input:focus-visible {
     transform: scale(1);
 }
 
+/* Already tried on this question: it can no longer be pressed. */
 .option.was-wrong {
     background: #f3e3e6;
+    pointer-events: none;
 }
 
 .option.was-wrong::before {
